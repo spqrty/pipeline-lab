@@ -17,3 +17,17 @@ jobs:
       - run: pip install -r app/requirements-dev.txt
       - run: ruff check app
       - run: pytest app/tests -v
+
+  docker:
+    needs: lint-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --build-arg APP_VERSION="$GITHUB_SHA" -t demo-app:"$GITHUB_SHA" app
+      - name: Scan image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: demo-app:${{ github.sha }}
+          scanners: vuln
+          severity: CRITICAL
+          exit-code: "1"
