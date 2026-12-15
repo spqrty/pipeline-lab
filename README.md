@@ -2,8 +2,10 @@
 
 [![ci](https://github.com/spqrty/pipeline-lab/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/spqrty/pipeline-lab/actions/workflows/ci.yml)
 
+[Отчёт и результаты проверок](REPORT.md)
+
 Сервис на Flask возвращает свою версию на `/` и состояние на `/health`.
-GitHub Actions собирает образ, проверяет его в Trivy и публикует в [GHCR](https://github.com/users/spqrty/packages/container/package/pipeline-lab).
+GitHub Actions собирает образ, проверяет его в Trivy и публикует в [GHCR](https://github.com/spqrty/pipeline-lab/pkgs/container/pipeline-lab).
 Для локального деплоя используется JFrog Container Registry (JCR).
 
 ## Проверка приложения
@@ -48,7 +50,7 @@ git push origin v1.0.2
 
 ## Первый запуск JCR
 
-Понадобятся Docker с Compose v2, JFrog CLI (`jf`), Python 3, OpenSSL, curl и свободные порты 8080–8082. На Mac с Apple Silicon для образов приложения и JCR используется платформа `linux/amd64`.
+Понадобятся Docker с Compose v2, JFrog CLI (`jf`), Python 3, OpenSSL, curl 7.71+ и свободные порты 8080–8082. На Mac с Apple Silicon для образов приложения и JCR используется платформа `linux/amd64`.
 
 ```bash
 bash scripts/stand.sh
@@ -58,7 +60,18 @@ bash scripts/stand.sh
 
 1. Войдите в [JCR](http://localhost:8082) с начальной парой `admin` / `password`, смените пароль и ознакомьтесь с условиями лицензии.
 2. Завершите мастер настройки. Для Base URL укажите `http://localhost:8081`. Создание стандартных репозиториев пропустите.
-3. Подключите клиент к стенду. Для обеих команд нужны учётные данные локального JCR.
+3. В Administration → Repositories создайте четыре Docker-репозитория из таблицы по порядку. В виртуальном репозитории в Included добавьте только `docker-ghcr`.
+
+| Репозиторий JCR | Назначение |
+| --- | --- |
+| `docker-ghcr` | Remote для `https://ghcr.io` с Enable Token Authentication |
+| `docker` | Virtual поверх `docker-ghcr` |
+| `docker-staging-local` | Local для проверки кандидата на свободном порту |
+| `docker-release-local` | Local для хранения версий и отката |
+
+Для подключения к закрытому пакету или при ошибке входа в GHCR укажите в настройках `docker-ghcr` логин GitHub и токен classic с правом `read:packages`. В файлы проекта токен записывать не нужно.
+
+Подключите клиент к стенду. Для обеих команд авторизации нужны учётные данные локального JCR.
 
 ```bash
 jf c add pipeline-lab --url=http://localhost:8082
@@ -74,16 +87,7 @@ docker login localhost:8081
 bash scripts/demo.sh
 ```
 
-Скрипт создаёт недостающие Docker-репозитории, проверяет `latest` и `0.1.0`, выкладывает `1.0.0`, затем `1.0.1` и возвращает `1.0.0`. Протоколы команд и время каждого переключения сохраняются в `artifacts/`.
-
-| Репозиторий JCR | Назначение |
-| --- | --- |
-| `docker-ghcr` | Remote для `https://ghcr.io` с Enable Token Authentication |
-| `docker` | Virtual поверх `docker-ghcr` |
-| `docker-staging-local` | Проверка кандидата на свободном порту |
-| `docker-release-local` | Хранение версий для деплоя и отката |
-
-Если GHCR требует авторизацию, укажите в настройках `docker-ghcr` свой логин GitHub и токен classic с правом `read:packages`. После этого повторите запуск. В файлы проекта токен записывать не нужно.
+Скрипт проверяет `latest` и `0.1.0`, выкладывает `1.0.0`, затем `1.0.1` и возвращает `1.0.0`. Протоколы команд и время каждого переключения сохраняются в `artifacts/`.
 
 После настройки репозиториев шаги можно выполнить по отдельности.
 
