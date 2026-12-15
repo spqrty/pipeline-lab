@@ -18,7 +18,7 @@ def test_index_returns_200(client):
 def test_index_contains_version(client, monkeypatch, version):
     monkeypatch.setitem(app.config, "APP_VERSION", version)
     response = client.get("/")
-    assert response.json == {"service": "demo-app", "version": version}
+    assert response.json == {"service": "demo-app", "version": version, "health": "/health"}
 
 
 def test_health_is_ok(client):

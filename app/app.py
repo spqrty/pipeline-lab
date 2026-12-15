@@ -11,7 +11,7 @@ app.config.update(
 
 @app.get("/")
 def index():
-    return jsonify(service="demo-app", version=app.config["APP_VERSION"])
+    return jsonify(service="demo-app", version=app.config["APP_VERSION"], health="/health")
 
 
 @app.get("/health")
