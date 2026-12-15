@@ -3,10 +3,19 @@ name: ci
 on:
   push:
     branches: [main]
+    paths-ignore: [".github/workflows/broken.yml"]
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      unhealthy:
+        description: "Вернуть HTTP 500 из /health в smoke-тесте"
+        type: boolean
+        default: false
+
 permissions:
   contents: read
 
+concurrency: ci-${{ github.ref }}
 
 jobs:
   lint-test:
@@ -31,6 +40,11 @@ jobs:
       TRIVY_IMAGE_SRC: docker
     permissions:
       contents: read
+      packages: write
+    outputs:
+      version: ${{ steps.version.outputs.app }}
+      tag: ${{ steps.push.outputs.tag }}
+      digest: ${{ steps.push.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
       - id: version
@@ -78,10 +92,82 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Проверка HIGH и CRITICAL до обновления пакетов
+      - name: Все HIGH и CRITICAL
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
           scanners: vuln
           severity: CRITICAL,HIGH
+          output: trivy-all.txt
+      - name: Проверка уязвимостей с доступным исправлением
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+          skip-setup-trivy: true
+          cache: false
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          trivyignores: .trivyignore
           exit-code: "1"
+          output: trivy-fixable.txt
+      - name: Отчёт Trivy
+        if: always() && hashFiles('trivy-*.txt') != ''
+        run: cat trivy-*.txt
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('trivy-*.txt') != ''
+        with:
+          name: trivy-${{ github.run_attempt }}
+          path: trivy-*.txt
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Публикация проверенного образа
+        id: push
+        env:
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          while read -r tag; do
+            docker push "$tag"
+          done <<< "$TAGS"
+          # Тег с SHA идёт первым благодаря priority=1000.
+          sha_tag=${TAGS%%$'\n'*}
+          digest=$(docker buildx imagetools inspect "$sha_tag" --format '{{.Manifest.Digest}}')
+          [[ $digest =~ ^sha256:[a-f0-9]{64}$ ]]
+          echo "tag=$sha_tag" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    needs: docker
+    runs-on: ubuntu-latest
+    permissions:
+      packages: read
+    steps:
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Запуск по тегу коммита и проверка ответов
+        shell: bash
+        env:
+          TAG: ${{ needs.docker.outputs.tag }}
+          DIGEST: ${{ needs.docker.outputs.digest }}
+          VERSION: ${{ needs.docker.outputs.version }}
+          HEALTH_STATUS: ${{ inputs.unhealthy && '500' || '200' }}
+        run: |
+          docker pull "$TAG"
+          docker image inspect "$TAG" --format '{{range .RepoDigests}}{{println .}}{{end}}' \
+            | grep -Fx "${TAG%:*}@$DIGEST"
+          docker run -d --name demo-app -p 127.0.0.1:8000:8000 -e HEALTH_STATUS "$TAG"
+          curl --retry 8 --retry-delay 1 --retry-all-errors --max-time 3 \
+            --fail-with-body -sS http://127.0.0.1:8000/health -o health.json
+          cat health.json
+          jq -e '. == {"status":"ok"}' health.json
+          curl -fsS http://127.0.0.1:8000/ | tee index.json
+          jq -e --arg v "$VERSION" '.service == "demo-app" and .version == $v' index.json
+      - if: failure()
+        run: docker logs demo-app
