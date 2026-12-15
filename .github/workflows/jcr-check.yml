@@ -6,12 +6,11 @@ on:
 
 permissions:
   contents: read
-  packages: read
 
 jobs:
   integration:
     if: >-
-      github.event.before == 'b772ce4fc808db768d9869d9c627540dd1399060' &&
+      github.event.before == '4de5c5dd795d6a0d9c28739b59064348416ae6de' &&
       github.repository == 'spqrty/pipeline-lab' &&
       github.ref == 'refs/heads/main' &&
       github.actor == github.repository_owner &&
@@ -43,6 +42,22 @@ jobs:
 
       - name: Запуск локального стенда
         run: |
+          umask 077
+          mkdir -p jcr-keys
+          openssl rand -hex 32 > jcr-keys/master.key
+          chmod 444 jcr-keys/master.key
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > .env
+          docker compose run --rm -T --no-deps --user 0:0 --entrypoint sh artifactory -ec '
+            d=/var/opt/jfrog/artifactory/etc/artifactory
+            mkdir -p "$d"
+            cat > "$d/artifactory.config.import.yml"
+            chown -R 1030:1030 "$d"
+          ' <<'YAML'
+          version: 1
+          OnboardingConfiguration:
+            repoTypes:
+              - docker
+          YAML
           bash scripts/stand.sh
           curl -fsS --max-time 5 --retry 20 --retry-delay 3 --retry-all-errors \
             http://127.0.0.1:8081/artifactory/api/system/ping | grep -Fx OK
@@ -64,30 +79,86 @@ jobs:
           jf rt ping --server-id=pipeline-lab
           printf '%s' password | docker login localhost:8081 -u admin --password-stdin
 
-      - name: Проверка доступа к публичному GHCR
+      - name: Настройка репозиториев на основе стандартной конфигурации Docker
         run: |
+          set -eu
+          d=/var/opt/jfrog/artifactory/etc/artifactory
           url=http://127.0.0.1:8081/artifactory/api/repositories
           curl -fsS -u admin:password "$url" | jq -r '.[] | [.key,.type,.packageType] | @tsv'
-          curl --fail-with-body -sS --max-time 40 -u admin:password -X PUT \
-            -H 'Content-Type: application/json' \
-            -d '{"rclass":"remote","packageType":"docker","url":"https://ghcr.io","repoLayoutRef":"simple-default","enableTokenAuthentication":true}' \
-            "$url/docker-ghcr"
-          curl -fsS -u admin:password "$url/docker-ghcr" | jq '{key,rclass,packageType,repoLayoutRef,url,enableTokenAuthentication}'
-
-      - name: Проверка загрузки из ghcr.io
-        env:
-          READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if ! docker pull localhost:8081/docker-ghcr/spqrty/pipeline-lab:0.1.0; then
-            jq -nc '{
-              rclass:"remote", packageType:"docker", url:"https://ghcr.io", repoLayoutRef:"simple-default",
-              username:env.GITHUB_ACTOR, password:env.READ_TOKEN, enableTokenAuthentication:true
-            }' | curl --fail-with-body -sS --max-time 30 -u admin:password -X POST \
-              -H 'Content-Type: application/json' --data-binary @- \
-              http://127.0.0.1:8081/artifactory/api/repositories/docker-ghcr
-            docker pull localhost:8081/docker-ghcr/spqrty/pipeline-lab:0.1.0
-          fi
-
+          umask 077
+          docker compose exec -T artifactory ls -1 "$d"
+          docker compose exec -T artifactory cat "$d/artifactory.repository.config.latest.json" > "$RUNNER_TEMP/repos.json"
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          folder = Path(os.environ["RUNNER_TEMP"])
+          config = json.loads((folder/"repos.json").read_text())
+          print("Группы", list(config))
+          def docker_records(group):
+              group = config.get(group, {})
+              items = group.values() if isinstance(group,dict) else group
+              return [r for r in items if 'docker' in json.dumps(r).lower() and 'docker' in str(r.get(keyfield,"")).lower()]
+          def substitute(data, mapping):
+              if isinstance(data, dict):
+                  return {mapping.get(k,k):substitute(v,mapping) for k,v in data.items()}
+              if isinstance(data,list):
+                  return [substitute(v,mapping) for v in data]
+              if isinstance(data,str):
+                  if re.match(r'^https?://[^/]*(docker[.]io|docker[.]com)',data):
+                      return "https://ghcr.io"
+                  if data in mapping:
+                      return mapping[data]
+                  for name, value in mapping.items():
+                      if data == name+"-cache":
+                          return value+"-cache"
+              return data
+          def replace(group, records):
+              prev=config[group]
+              if isinstance(prev,dict):
+                  config[group]={r[keyfield]:r for r in records}
+              else:
+                  config[group]=records
+          names=["localRepoConfigs","remoteRepoConfigs","virtualRepoConfigs"]
+          for group in names:
+              vals=config.get(group,[])
+              vals=list(vals.values()) if isinstance(vals,dict) else vals
+              print(group, [(v.get("key"),list(v.keys())[:40]) for v in vals if isinstance(v,dict)][:3])
+          keyfield = "key"
+          if names[0] in config and '"repoKey"' in json.dumps(config[names[0]]) and '"key"' not in json.dumps(config[names[0]]):
+              keyfield = "repoKey"
+          local, remote, virtual=[docker_records(k) for k in names]
+          if not local or not remote or not virtual:
+              raise SystemExit("Отсутствуют исходные репозитории Docker")
+          stage,release="docker-staging-local","docker-release-local"
+          replace(names[0],[substitute(local[0],{local[0][keyfield]:key}) for key in (stage,release)])
+          r=substitute(remote[0],{remote[0][keyfield]:"docker-ghcr"})
+          def remote_settings(rec):
+              for k,v in rec.items():
+                  if k in ("enableTokenAuthentication","storeArtifactsLocally"):
+                      rec[k]=True
+                  elif k in ("retrievalCachePeriodSecs","missedRetrievalCachePeriodSecs"):
+                      rec[k]=1
+                  elif isinstance(v,dict):
+                      remote_settings(v)
+          remote_settings(r)
+          if "url" in r:
+              r["url"]="https://ghcr.io"
+          print("Поля remote",list(r),"GHCR", "https://ghcr.io" in json.dumps(r))
+          print("Поля virtual",list(virtual[0]))
+          replace(names[1],[r])
+          v=substitute(virtual[0],{virtual[0][keyfield]:"docker", **{l[keyfield]:stage for l in local}, remote[0][keyfield]:"docker-ghcr"})
+          for k in ["repositories","repoKeys","artifactoryRequestsCanRetrieveRemoteArtifacts"]:
+              if isinstance(v.get(k),list):
+                  v[k]=["docker-ghcr"]
+          for k in ["defaultDeploymentRepo","defaultDeploymentRepoKey","defaultDeploymentRepository"]:
+              v.pop(k,None)
+          replace(names[2],[v])
+          (folder/"configured.json").write_text(json.dumps(config))
+          PY
+          docker compose exec -T artifactory sh -ec "cd $d; cp artifactory.config.latest.xml artifactory.config.import.xml; cat >artifactory.repository.config.import.json" < "$RUNNER_TEMP/configured.json"
+          docker compose restart artifactory
+          docker compose up -d --wait --wait-timeout 540
+          curl -fsS -u admin:password "$url" | jq -r '.[] | [.key,.type,.packageType] | @tsv'
       - name: Проверка кэша, двух релизов и отката
         run: |
           umask 077
