@@ -11,7 +11,7 @@ permissions:
 jobs:
   integration:
     if: >-
-      github.event.before == 'eec18053a8042c8d3526971f1cb79aaff301a3c3' &&
+      github.event.before == 'b772ce4fc808db768d9869d9c627540dd1399060' &&
       github.repository == 'spqrty/pipeline-lab' &&
       github.ref == 'refs/heads/main' &&
       github.actor == github.repository_owner &&
@@ -64,17 +64,29 @@ jobs:
           jf rt ping --server-id=pipeline-lab
           printf '%s' password | docker login localhost:8081 -u admin --password-stdin
 
-      - name: Подключение GHCR к docker-ghcr
+      - name: Проверка доступа к публичному GHCR
+        run: |
+          url=http://127.0.0.1:8081/artifactory/api/repositories
+          curl -fsS -u admin:password "$url" | jq -r '.[] | [.key,.type,.packageType] | @tsv'
+          curl --fail-with-body -sS --max-time 40 -u admin:password -X PUT \
+            -H 'Content-Type: application/json' \
+            -d '{"rclass":"remote","packageType":"docker","url":"https://ghcr.io","repoLayoutRef":"simple-default","enableTokenAuthentication":true}' \
+            "$url/docker-ghcr"
+          curl -fsS -u admin:password "$url/docker-ghcr" | jq '{key,rclass,packageType,repoLayoutRef,url,enableTokenAuthentication}'
+
+      - name: Проверка загрузки из ghcr.io
         env:
           READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          jq -nc '{
-            key:"docker-ghcr", rclass:"remote", packageType:"docker", url:"https://ghcr.io",
-            username:env.GITHUB_ACTOR, password:env.READ_TOKEN, enableTokenAuthentication:true,
-            storeArtifactsLocally:true, retrievalCachePeriodSecs:0, missedRetrievalCachePeriodSecs:0
-          }' | curl -fsS --max-time 30 -o /dev/null -u admin:password -X PUT \
-            -H 'Content-Type: application/json' --data-binary @- \
-            http://127.0.0.1:8081/artifactory/api/repositories/docker-ghcr
+          if ! docker pull localhost:8081/docker-ghcr/spqrty/pipeline-lab:0.1.0; then
+            jq -nc '{
+              rclass:"remote", packageType:"docker", url:"https://ghcr.io", repoLayoutRef:"simple-default",
+              username:env.GITHUB_ACTOR, password:env.READ_TOKEN, enableTokenAuthentication:true
+            }' | curl --fail-with-body -sS --max-time 30 -u admin:password -X POST \
+              -H 'Content-Type: application/json' --data-binary @- \
+              http://127.0.0.1:8081/artifactory/api/repositories/docker-ghcr
+            docker pull localhost:8081/docker-ghcr/spqrty/pipeline-lab:0.1.0
+          fi
 
       - name: Проверка кэша, двух релизов и отката
         run: |

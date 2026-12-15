@@ -34,8 +34,8 @@ def request(key, data=None):
 def ensure(key, kind, **settings):
     code, body = request(key)
     if code == "404":
-        data = dict(key=key, rclass=kind, packageType="docker", **settings)
-        code, _ = request(key, data)
+        data = dict(rclass=kind, packageType="docker", repoLayoutRef="simple-default", **settings)
+        code, body = request(key, data)
         if code in ("200", "201"):
             print(f"Создан {key}")
             return
@@ -51,11 +51,14 @@ def ensure(key, kind, **settings):
             sys.exit(f"Проверь параметры {key} в JCR по README. Настройки оставлены без изменений.")
         print(f"Уже настроен {key}")
         return
+    if code == "400":
+        for error in json.loads(body).get("errors", []):
+            print(error.get("message", "")[:400], file=sys.stderr)
     sys.exit(f"JCR вернул HTTP {code} для {key}. Проверь права администратора и настройки JCR.")
 
 
 ensure("docker-ghcr", "remote", url="https://ghcr.io", enableTokenAuthentication=True,
-       storeArtifactsLocally=True, retrievalCachePeriodSecs=0, missedRetrievalCachePeriodSecs=0)
+       storeArtifactsLocally=True, retrievalCachePeriodSecs=1, missedRetrievalCachePeriodSecs=1)
 ensure("docker", "virtual", repositories=["docker-ghcr"])
 ensure("docker-staging-local", "local")
 ensure("docker-release-local", "local")
