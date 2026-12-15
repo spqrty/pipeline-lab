@@ -1,0 +1,141 @@
+name: Проверка JCR
+on:
+  push:
+    branches: [main]
+    paths: [".github/workflows/jcr-check.yml"]
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  integration:
+    if: >-
+      github.event.before == 'eec18053a8042c8d3526971f1cb79aaff301a3c3' &&
+      github.repository == 'spqrty/pipeline-lab' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner &&
+      github.run_attempt == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      NO_COLOR: "1"
+      TERM: dumb
+      JFROG_CLI_AVOID_NEW_VERSION_WARNING: "true"
+      JFROG_CLI_OFFER_CONFIG: "false"
+      JFROG_CLI_REPORT_USAGE: "false"
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: jfrog/setup-jfrog-cli@6675b0cafba62cbd35fa7ea400b8add57b450719 # v5.3.7
+        with:
+          version: 2.137.0
+          disable-auto-build-publish: true
+          disable-auto-evidence-collection: true
+          disable-job-summary: true
+
+      - name: Запуск локального стенда
+        run: |
+          bash scripts/stand.sh
+          curl -fsS --max-time 5 --retry 20 --retry-delay 3 --retry-all-errors \
+            http://127.0.0.1:8081/artifactory/api/system/ping | grep -Fx OK
+
+      - name: Настройка JCR по подтверждению владельца
+        run: |
+          base=http://127.0.0.1:8081/artifactory
+          # Заводской доступ действует только на одноразовом локальном стенде.
+          code=$(curl -sS --max-time 30 -o /dev/null -w '%{http_code}' -u admin:password \
+            -X POST "$base/ui/jcr/eula/accept")
+          echo "JCR EULA HTTP $code"
+          [[ "$code" =~ ^2[0-9][0-9]$ ]]
+          curl -fsS --max-time 30 -o /dev/null -u admin:password -X PUT \
+            -H 'Content-Type: text/plain' --data 'http://localhost:8081' \
+            "$base/api/system/configuration/baseUrl"
+          printf '%s' password | jf c add pipeline-lab --url=http://localhost:8082 \
+            --interactive=false --user=admin --basic-auth-only --password-stdin
+          jf c show pipeline-lab | grep -Ei '^(JFrog platform URL|Artifactory URL|Server ID)' || :
+          jf rt ping --server-id=pipeline-lab
+          printf '%s' password | docker login localhost:8081 -u admin --password-stdin
+
+      - name: Подключение GHCR к docker-ghcr
+        env:
+          READ_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          jq -nc '{
+            key:"docker-ghcr", rclass:"remote", packageType:"docker", url:"https://ghcr.io",
+            username:env.GITHUB_ACTOR, password:env.READ_TOKEN, enableTokenAuthentication:true,
+            storeArtifactsLocally:true, retrievalCachePeriodSecs:0, missedRetrievalCachePeriodSecs:0
+          }' | curl -fsS --max-time 30 -o /dev/null -u admin:password -X PUT \
+            -H 'Content-Type: application/json' --data-binary @- \
+            http://127.0.0.1:8081/artifactory/api/repositories/docker-ghcr
+
+      - name: Проверка кэша, двух релизов и отката
+        run: |
+          umask 077
+          status=0
+          bash scripts/demo.sh "$GITHUB_SHA" 2>&1 | tee "$RUNNER_TEMP/demo.log" || status=$?
+          # Публикуем только строки с известным форматом, без полных логов и конфигурации.
+          {
+            echo "main $GITHUB_SHA"
+            awk '
+              /^(preview (latest|0\.1\.0)|(promote|deploy) 1\.0\.[01])$/ ||
+              /^Время выполнения (preview|promote|deploy): [0-9]+ с$/ ||
+              /^ID образа в staging и после деплоя: sha256:[0-9a-f]+$/ ||
+              /^http:\/\/localhost:8080\/health -> \{"status":"ok"\}$/ {print}
+              /^http:\/\/localhost:8080\/ -> / && match($0, /"version":"([0-9a-f]+|[01]\.[01]\.[01])"/) {
+                print "GET /", substr($0, RSTART, RLENGTH)
+              }
+              match($0, /docker-release-local\/pipeline-lab\/1\.0\.[01]\/manifest\.json/) {
+                print substr($0, RSTART, RLENGTH)
+              }
+            ' "$RUNNER_TEMP/demo.log"
+            echo "demo.sh exit $status"
+          } | tee "$RUNNER_TEMP/jcr-check.txt"
+          if (( status != 0 )); then
+            grep -Eo 'HTTP [0-9]{3}|unauthorized|denied|manifest unknown|connection refused|no space left on device|timed out|unhealthy|command not found|not found' "$RUNNER_TEMP/demo.log" | sort -u || :
+            exit "$status"
+          fi
+          {
+            docker compose -f docker-compose.deploy.yml ps --format json | jq -er '[.Name,.Image,.State,.Health] | @tsv'
+            curl -fsS --max-time 5 http://localhost:8080/health | jq -ce 'select(.status=="ok") | {status}'
+            curl -fsS --max-time 5 http://localhost:8080/ | jq -ce 'select(.version=="1.0.0") | {version}'
+          } | tee -a "$RUNNER_TEMP/jcr-check.txt"
+          {
+            echo '```text'
+            cat "$RUNNER_TEMP/jcr-check.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Состояние контейнеров при ошибке
+        if: failure()
+        run: |
+          df -h / | tail -1
+          if [[ -s .env ]]; then
+            docker compose logs --tail=100 artifactory | grep -iEo 'out of memory|denied|[a-zA-Z]+Exception|cannot connect to [a-z]+|database is not ready|no space left on device|missing masterkey' | sort -u || :
+          fi
+          docker ps -a --format '{{.Names}} {{.Status}}'
+
+      - name: Завершение работы стенда
+        if: always()
+        run: |
+          docker logout localhost:8081
+          docker compose -f docker-compose.deploy.yml down -v
+          if [[ -s .env ]]; then
+            docker compose down -v
+          fi
+          rm -f -- "$RUNNER_TEMP/demo.log"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: jcr-check-${{ github.run_id }}
+          path: ${{ runner.temp }}/jcr-check.txt
+          if-no-files-found: ignore
+          retention-days: 7
