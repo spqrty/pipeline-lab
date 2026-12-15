@@ -28,7 +28,7 @@ export APP_VERSION="$tag"
 
 check_app() {
     local url="$1" health index
-    health=$(curl -fsS --retry 15 --retry-delay 1 --retry-connrefused --max-time 3 "$url/health")
+    health=$(curl -fsS --retry 15 --retry-delay 1 --retry-all-errors --max-time 3 "$url/health")
     index=$(curl -fsS --max-time 3 "$url/")
     printf '%s/health -> %s\n%s/ -> %s\n' "$url" "$health" "$url" "$index"
     python3 - "$expected" "$health" "$index" <<'PY'
@@ -58,7 +58,7 @@ promote() {
     trap - EXIT
 
     jf rt docker-promote pipeline-lab docker-staging-local docker-release-local \
-        --source-tag="$tag" --copy --server-id=pipeline-lab
+        --source-tag="$tag" --copy=true --server-id=pipeline-lab
     jf rt s "docker-release-local/pipeline-lab/$tag/*" --server-id=pipeline-lab
 }
 

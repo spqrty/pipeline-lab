@@ -10,7 +10,7 @@ permissions:
 jobs:
   integration:
     if: >-
-      github.event.before == '4de5c5dd795d6a0d9c28739b59064348416ae6de' &&
+      github.event.before == '788767986fe21aad818adb3b9bb80e72baed187b' &&
       github.repository == 'spqrty/pipeline-lab' &&
       github.ref == 'refs/heads/main' &&
       github.actor == github.repository_owner &&
@@ -164,7 +164,7 @@ jobs:
           umask 077
           status=0
           bash scripts/demo.sh "$GITHUB_SHA" 2>&1 | tee "$RUNNER_TEMP/demo.log" || status=$?
-          # Публикуем только строки с известным форматом, без полных логов и конфигурации.
+          # В сводке оставляем версии, ID образов и время переключения.
           {
             echo "main $GITHUB_SHA"
             awk '
@@ -195,6 +195,15 @@ jobs:
             cat "$RUNNER_TEMP/jcr-check.txt"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Файлы в кэше и в release
+        run: |
+          for repo in docker-ghcr-cache/spqrty docker-release-local; do
+            for tag in 1.0.0 1.0.1; do
+              curl -sS -u admin:password "http://localhost:8081/artifactory/api/storage/$repo/pipeline-lab/$tag" \
+                | jq -c '{repo,path,files:[.children[]?.uri],error:.errors[0].message}'
+            done
+          done
 
       - name: Состояние контейнеров при ошибке
         if: failure()
