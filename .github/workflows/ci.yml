@@ -3,7 +3,7 @@ name: ci
 on:
   push:
     branches: [main]
-    paths-ignore: [".github/workflows/broken.yml"]
+    paths-ignore: [".github/workflows/broken.yml", ".github/workflows/release.yml"]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -57,7 +57,7 @@ jobs:
             version=${GITHUB_REF_NAME#v}
             suffix="-$GITHUB_REF_NAME"
           fi
-          if [[ $GITHUB_EVENT_NAME == workflow_dispatch ]]; then
+          if [[ $GITHUB_EVENT_NAME == workflow_dispatch && $GITHUB_REF_TYPE != tag ]]; then
             suffix="-test-$GITHUB_RUN_ID"
           fi
           {
@@ -73,7 +73,7 @@ jobs:
           flavor: latest=false
           tags: |
             type=sha,format=long,priority=1000,suffix=${{ steps.version.outputs.suffix }}
-            type=semver,pattern={{version}},enable=${{ github.event_name == 'push' }}
+            type=semver,pattern={{version}},enable=${{ github.ref_type == 'tag' }}
             type=raw,value=latest,enable=${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
 
       - uses: docker/setup-buildx-action@v3
