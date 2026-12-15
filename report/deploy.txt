@@ -1,0 +1,81 @@
+https://github.com/spqrty/pipeline-lab/actions/runs/49605824835/job/152761343791
+
+preview latest
+NAME                     IMAGE                                              COMMAND                  SERVICE   CREATED         STATUS                   PORTS
+pipeline-lab-app-app-1   localhost:8081/docker/spqrty/pipeline-lab:latest   "python -m flask --a…"   app       3 seconds ago   Up 2 seconds (healthy)   127.0.0.1:8080->8000/tcp
+http://localhost:8080/health -> {"status":"ok"}
+http://localhost:8080/ -> {"health":"/health","service":"demo-app","version":"8cb638a127879d4d1d84671d3af05d73b5e308f6"}
+Время выполнения preview: 8 с
+
+preview 0.1.0
+До переключения: {"health":"/health","service":"demo-app","version":"8cb638a127879d4d1d84671d3af05d73b5e308f6"}
+NAME                     IMAGE                                             COMMAND                  SERVICE   CREATED          STATUS                   PORTS
+pipeline-lab-app-app-1   localhost:8081/docker/spqrty/pipeline-lab:0.1.0   "python -m flask --a…"   app       12 seconds ago   Up 2 seconds (healthy)   127.0.0.1:8080->8000/tcp
+http://localhost:8080/health -> {"status":"ok"}
+http://localhost:8080/ -> {"service":"demo-app","version":"0.1.0"}
+Время выполнения preview: 17 с
+
+promote 1.0.0
+До переключения: {"service":"demo-app","version":"0.1.0"}
+Digest: sha256:bef4ce236c110fbecda1bbb8b91ee818cc9dfe4f6b9c6899124cb15ce5b951c7
+1.0.0: digest: sha256:bef4ce236c110fbecda1bbb8b91ee818cc9dfe4f6b9c6899124cb15ce5b951c7 size: 2003
+Digest: sha256:bef4ce236c110fbecda1bbb8b91ee818cc9dfe4f6b9c6899124cb15ce5b951c7
+17:48:21 [Info] Promoted image pipeline-lab to: docker-release-local repository.
+17:48:21 [Info] Searching artifacts...
+17:48:22 [Info] Found 11 artifacts.
+    "path": "docker-release-local/pipeline-lab/1.0.0/sha256__2414c133beef04d6b6f537668b830080af66f9358e0f0689ede212916215b9eb",
+    "path": "docker-release-local/pipeline-lab/1.0.0/sha256__40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861",
+    "path": "docker-release-local/pipeline-lab/1.0.0/sha256__30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6",
+    "path": "docker-release-local/pipeline-lab/1.0.0/sha256__fa8ef2d9bba284d60a90db50712e4a157829510b9cb8850d74aa88c4c0a3f7ec",
+    "path": "docker-release-local/pipeline-lab/1.0.0/sha256__286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233",
+    "path": "docker-release-local/pipeline-lab/1.0.0/sha256__b3d32a9b78a3763a8e91ac86db0ad1b363d5622e70c4f8787b78e72c5ed0675c",
+    "path": "docker-release-local/pipeline-lab/1.0.0/sha256__e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712",
+    "path": "docker-release-local/pipeline-lab/1.0.0/manifest.json",
+    "path": "docker-release-local/pipeline-lab/1.0.0/sha256__f5a2ba1cd3e699747e7149e7fb3e03cd730ddf9779daf3d3df352b9dd5791bc1",
+    "path": "docker-release-local/pipeline-lab/1.0.0/sha256__f28ddfbffa83613a269e08ab5cfee6ebc161072d512d5b83a8177fa866491f5e",
+    "path": "docker-release-local/pipeline-lab/1.0.0/sha256__4c6eb7855f361e4b021d2d0538afe50b39c8a19ee05fcec9166269ff3fd016e9",
+NAME                     IMAGE                                                    COMMAND                  SERVICE   CREATED          STATUS                   PORTS
+pipeline-lab-app-app-1   localhost:8081/docker-release-local/pipeline-lab:1.0.0   "python -m flask --a…"   app       13 seconds ago   Up 2 seconds (healthy)   127.0.0.1:8080->8000/tcp
+http://localhost:8080/health -> {"status":"ok"}
+http://localhost:8080/ -> {"service":"demo-app","version":"1.0.0"}
+ID образа в staging и после деплоя: sha256:bef4ce236c110fbecda1bbb8b91ee818cc9dfe4f6b9c6899124cb15ce5b951c7
+Время выполнения promote: 19 с
+
+promote 1.0.1
+До переключения: {"service":"demo-app","version":"1.0.0"}
+Digest: sha256:02f7b6e012366e4333a8bab82b2b39923c58b1931c6cc7f178cfaf29a912cb6b
+1.0.1: digest: sha256:02f7b6e012366e4333a8bab82b2b39923c58b1931c6cc7f178cfaf29a912cb6b size: 2003
+Digest: sha256:02f7b6e012366e4333a8bab82b2b39923c58b1931c6cc7f178cfaf29a912cb6b
+17:48:40 [Info] Promoted image pipeline-lab to: docker-release-local repository.
+17:48:41 [Info] Searching artifacts...
+17:48:41 [Info] Found 11 artifacts.
+    "path": "docker-release-local/pipeline-lab/1.0.1/sha256__f28ddfbffa83613a269e08ab5cfee6ebc161072d512d5b83a8177fa866491f5e",
+    "path": "docker-release-local/pipeline-lab/1.0.1/sha256__b3d32a9b78a3763a8e91ac86db0ad1b363d5622e70c4f8787b78e72c5ed0675c",
+    "path": "docker-release-local/pipeline-lab/1.0.1/sha256__30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6",
+    "path": "docker-release-local/pipeline-lab/1.0.1/sha256__40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861",
+    "path": "docker-release-local/pipeline-lab/1.0.1/sha256__47aa26572b86aa67254d7a4d856e5d805edc825ac13e9a852b35f3587e28e690",
+    "path": "docker-release-local/pipeline-lab/1.0.1/sha256__286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233",
+    "path": "docker-release-local/pipeline-lab/1.0.1/sha256__e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712",
+    "path": "docker-release-local/pipeline-lab/1.0.1/sha256__4c6eb7855f361e4b021d2d0538afe50b39c8a19ee05fcec9166269ff3fd016e9",
+    "path": "docker-release-local/pipeline-lab/1.0.1/sha256__fa8ef2d9bba284d60a90db50712e4a157829510b9cb8850d74aa88c4c0a3f7ec",
+    "path": "docker-release-local/pipeline-lab/1.0.1/sha256__97bdaf3e3f948b89516aef155e0157ff2304b29377ff0c610510bd98b76e9cd9",
+    "path": "docker-release-local/pipeline-lab/1.0.1/manifest.json",
+NAME                     IMAGE                                                    COMMAND                  SERVICE   CREATED          STATUS                   PORTS
+pipeline-lab-app-app-1   localhost:8081/docker-release-local/pipeline-lab:1.0.1   "python -m flask --a…"   app       13 seconds ago   Up 2 seconds (healthy)   127.0.0.1:8080->8000/tcp
+http://localhost:8080/health -> {"status":"ok"}
+http://localhost:8080/ -> {"health":"/health","service":"demo-app","version":"1.0.1"}
+ID образа в staging и после деплоя: sha256:02f7b6e012366e4333a8bab82b2b39923c58b1931c6cc7f178cfaf29a912cb6b
+Время выполнения promote: 19 с
+
+deploy 1.0.0
+До переключения: {"health":"/health","service":"demo-app","version":"1.0.1"}
+NAME                     IMAGE                                                    COMMAND                  SERVICE   CREATED          STATUS                   PORTS
+pipeline-lab-app-app-1   localhost:8081/docker-release-local/pipeline-lab:1.0.0   "python -m flask --a…"   app       13 seconds ago   Up 2 seconds (healthy)   127.0.0.1:8080->8000/tcp
+http://localhost:8080/health -> {"status":"ok"}
+http://localhost:8080/ -> {"service":"demo-app","version":"1.0.0"}
+Время выполнения deploy: 13 с
+
+{"repo":"docker-ghcr-cache","path":"/spqrty/pipeline-lab/1.0.0","files":["/manifest.json","/sha256__2414c133beef04d6b6f537668b830080af66f9358e0f0689ede212916215b9eb","/sha256__286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233","/sha256__30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6","/sha256__40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861","/sha256__4c6eb7855f361e4b021d2d0538afe50b39c8a19ee05fcec9166269ff3fd016e9","/sha256__b3d32a9b78a3763a8e91ac86db0ad1b363d5622e70c4f8787b78e72c5ed0675c","/sha256__e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712","/sha256__f28ddfbffa83613a269e08ab5cfee6ebc161072d512d5b83a8177fa866491f5e","/sha256__f5a2ba1cd3e699747e7149e7fb3e03cd730ddf9779daf3d3df352b9dd5791bc1","/sha256__fa8ef2d9bba284d60a90db50712e4a157829510b9cb8850d74aa88c4c0a3f7ec"],"error":null}
+{"repo":"docker-ghcr-cache","path":"/spqrty/pipeline-lab/1.0.1","files":["/manifest.json","/sha256__286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233","/sha256__30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6","/sha256__40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861","/sha256__47aa26572b86aa67254d7a4d856e5d805edc825ac13e9a852b35f3587e28e690","/sha256__4c6eb7855f361e4b021d2d0538afe50b39c8a19ee05fcec9166269ff3fd016e9","/sha256__97bdaf3e3f948b89516aef155e0157ff2304b29377ff0c610510bd98b76e9cd9","/sha256__b3d32a9b78a3763a8e91ac86db0ad1b363d5622e70c4f8787b78e72c5ed0675c","/sha256__e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712","/sha256__f28ddfbffa83613a269e08ab5cfee6ebc161072d512d5b83a8177fa866491f5e","/sha256__fa8ef2d9bba284d60a90db50712e4a157829510b9cb8850d74aa88c4c0a3f7ec"],"error":null}
+{"repo":"docker-release-local","path":"/pipeline-lab/1.0.0","files":["/manifest.json","/sha256__2414c133beef04d6b6f537668b830080af66f9358e0f0689ede212916215b9eb","/sha256__286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233","/sha256__30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6","/sha256__40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861","/sha256__4c6eb7855f361e4b021d2d0538afe50b39c8a19ee05fcec9166269ff3fd016e9","/sha256__b3d32a9b78a3763a8e91ac86db0ad1b363d5622e70c4f8787b78e72c5ed0675c","/sha256__e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712","/sha256__f28ddfbffa83613a269e08ab5cfee6ebc161072d512d5b83a8177fa866491f5e","/sha256__f5a2ba1cd3e699747e7149e7fb3e03cd730ddf9779daf3d3df352b9dd5791bc1","/sha256__fa8ef2d9bba284d60a90db50712e4a157829510b9cb8850d74aa88c4c0a3f7ec"],"error":null}
+{"repo":"docker-release-local","path":"/pipeline-lab/1.0.1","files":["/manifest.json","/sha256__286d8c291daa64125703b22c3d009462bcae0b630eaa16ad5b934502c4917233","/sha256__30cf67d7101c07c55eef20970bc403fbde5f8600c2c4c38b4881a2da4fffb0b6","/sha256__40748add9f4f6f944f334cbfc286590d6e93f60fb06f6ee7ffa1b894080ad861","/sha256__47aa26572b86aa67254d7a4d856e5d805edc825ac13e9a852b35f3587e28e690","/sha256__4c6eb7855f361e4b021d2d0538afe50b39c8a19ee05fcec9166269ff3fd016e9","/sha256__97bdaf3e3f948b89516aef155e0157ff2304b29377ff0c610510bd98b76e9cd9","/sha256__b3d32a9b78a3763a8e91ac86db0ad1b363d5622e70c4f8787b78e72c5ed0675c","/sha256__e3e428093f5e80791498526d73a46eabf0e69575dc10897cf47aa99120e41712","/sha256__f28ddfbffa83613a269e08ab5cfee6ebc161072d512d5b83a8177fa866491f5e","/sha256__fa8ef2d9bba284d60a90db50712e4a157829510b9cb8850d74aa88c4c0a3f7ec"],"error":null}

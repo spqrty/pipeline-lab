@@ -1,0 +1,58 @@
+https://github.com/spqrty/pipeline-lab/actions/runs/49600219726/job/152741460633
+
+demo-app:e140ce66debdc348c51b6aa18b7592a4027cec51 (debian 12.7)
+===============================================================
+Total: 9 (CRITICAL: 9)
+
+┌──────────────┬────────────────┬──────────┬──────────────┬───────────────────┬──────────────────┬────────────────────────────────────────────────────────────┐
+│   Library    │ Vulnerability  │ Severity │    Status    │ Installed Version │  Fixed Version   │                           Title                            │
+├──────────────┼────────────────┼──────────┼──────────────┼───────────────────┼──────────────────┼────────────────────────────────────────────────────────────┤
+│ libgnutls30  │ CVE-2026-33845 │ CRITICAL │ fixed        │ 3.7.9-2+deb12u3   │ 3.7.9-2+deb12u7  │ gnutls: GnuTLS: Denial of Service via DTLS zero-length     │
+│              │                │          │              │                   │                  │ fragment                                                   │
+│              │                │          │              │                   │                  │ https://avd.aquasec.com/nvd/cve-2026-33845                 │
+│              ├────────────────┤          │              │                   │                  ├────────────────────────────────────────────────────────────┤
+│              │ CVE-2026-42010 │          │              │                   │                  │ gnutls: gnutls: Authentication Bypass via NUL Character in │
+│              │                │          │              │                   │                  │ Username                                                   │
+│              │                │          │              │                   │                  │ https://avd.aquasec.com/nvd/cve-2026-42010                 │
+├──────────────┼────────────────┤          ├──────────────┼───────────────────┼──────────────────┼────────────────────────────────────────────────────────────┤
+│ libsqlite3-0 │ CVE-2025-7458  │          │ affected     │ 3.40.1-2          │                  │ sqlite: SQLite integer overflow                            │
+│              │                │          │              │                   │                  │ https://avd.aquasec.com/nvd/cve-2025-7458                  │
+├──────────────┼────────────────┤          ├──────────────┼───────────────────┼──────────────────┼────────────────────────────────────────────────────────────┤
+│ libssl3      │ CVE-2026-31789 │          │ fixed        │ 3.0.14-1~deb12u2  │ 3.0.19-1~deb12u2 │ openssl: OpenSSL: Heap buffer overflow on 32-bit systems   │
+│              │                │          │              │                   │                  │ from large X.509 certificate...                            │
+│              │                │          │              │                   │                  │ https://avd.aquasec.com/nvd/cve-2026-31789                 │
+├──────────────┤                │          │              │                   │                  │                                                            │
+│ openssl      │                │          │              │                   │                  │                                                            │
+│              │                │          │              │                   │                  │                                                            │
+│              │                │          │              │                   │                  │                                                            │
+├──────────────┼────────────────┤          │              ├───────────────────┼──────────────────┼────────────────────────────────────────────────────────────┤
+│ perl-base    │ CVE-2026-13221 │          │              │ 5.36.0-7+deb12u1  │ 5.36.0-7+deb12u4 │ perl: Perl: Incorrect regular expression processing via    │
+│              │                │          │              │                   │                  │ large regular expressions                                  │
+│              │                │          │              │                   │                  │ https://avd.aquasec.com/nvd/cve-2026-13221                 │
+│              ├────────────────┤          │              │                   │                  ├────────────────────────────────────────────────────────────┤
+│              │ CVE-2026-42496 │          │              │                   │                  │ perl-archive-tar: perl-archive-tar: Path traversal via     │
+│              │                │          │              │                   │                  │ crafted symlinks allows arbitrary file access              │
+│              │                │          │              │                   │                  │ https://avd.aquasec.com/nvd/cve-2026-42496                 │
+│              ├────────────────┤          │              │                   │                  ├────────────────────────────────────────────────────────────┤
+│              │ CVE-2026-8376  │          │              │                   │                  │ perl: Perl: Heap buffer overflow when compiling regular    │
+│              │                │          │              │                   │                  │ expressions on 32-bit builds...                            │
+│              │                │          │              │                   │                  │ https://avd.aquasec.com/nvd/cve-2026-8376                  │
+├──────────────┼────────────────┤          ├──────────────┼───────────────────┼──────────────────┼────────────────────────────────────────────────────────────┤
+│ zlib1g       │ CVE-2023-45853 │          │ will_not_fix │ 1:1.2.13.dfsg-1   │                  │ zlib: integer overflow and resultant heap-based buffer     │
+│              │                │          │              │                   │                  │ overflow in zipOpenNewFileInZip4_6                         │
+│              │                │          │              │                   │                  │ https://avd.aquasec.com/nvd/cve-2023-45853                 │
+└──────────────┴────────────────┴──────────┴──────────────┴───────────────────┴──────────────────┴────────────────────────────────────────────────────────────┘
+
+https://github.com/spqrty/pipeline-lab/actions/runs/49600531526/job/152742413249
+
+Python (python-pkg)
+===================
+Total: 1 (HIGH: 1, CRITICAL: 0)
+
+┌────────────┬────────────────┬──────────┬────────┬───────────────────┬───────────────┬────────────────────────────────────────────────────────┐
+│  Library   │ Vulnerability  │ Severity │ Status │ Installed Version │ Fixed Version │                         Title                          │
+├────────────┼────────────────┼──────────┼────────┼───────────────────┼───────────────┼────────────────────────────────────────────────────────┤
+│ setuptools │ CVE-2025-47273 │ HIGH     │ fixed  │ 70.3.0            │ 78.1.1        │ setuptools: Path Traversal Vulnerability in setuptools │
+│            │                │          │        │                   │               │ PackageIndex                                           │
+│            │                │          │        │                   │               │ https://avd.aquasec.com/nvd/cve-2025-47273             │
+└────────────┴────────────────┴──────────┴────────┴───────────────────┴───────────────┴────────────────────────────────────────────────────────┘
