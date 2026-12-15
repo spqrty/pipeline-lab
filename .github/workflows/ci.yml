@@ -156,7 +156,7 @@ jobs:
           TAG: ${{ needs.docker.outputs.tag }}
           DIGEST: ${{ needs.docker.outputs.digest }}
           VERSION: ${{ needs.docker.outputs.version }}
-          HEALTH_STATUS: "500"
+          HEALTH_STATUS: ${{ inputs.unhealthy && '500' || '200' }}
         run: |
           docker pull "$TAG"
           docker image inspect "$TAG" --format '{{range .RepoDigests}}{{println .}}{{end}}' \
