@@ -3,7 +3,6 @@ name: ci
 on:
   push:
     branches: [main]
-    paths-ignore: [".github/workflows/broken.yml", ".github/workflows/release.yml"]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -157,7 +156,7 @@ jobs:
           TAG: ${{ needs.docker.outputs.tag }}
           DIGEST: ${{ needs.docker.outputs.digest }}
           VERSION: ${{ needs.docker.outputs.version }}
-          HEALTH_STATUS: ${{ inputs.unhealthy && '500' || '200' }}
+          HEALTH_STATUS: "500"
         run: |
           docker pull "$TAG"
           docker image inspect "$TAG" --format '{{range .RepoDigests}}{{println .}}{{end}}' \
